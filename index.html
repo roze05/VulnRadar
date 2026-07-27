@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VulnRadar — Basic Vulnerability Scanner</title>
+  <meta name="description" content="Browser-based vulnerability scanner: port check, security headers, server version, reflected XSS."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="bg-glow glow-1" aria-hidden="true"></div>
+<div class="bg-glow glow-2" aria-hidden="true"></div>
+
+<!-- NAV -->
+<header class="navbar" id="navbar">
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="13" stroke="url(#ng)" stroke-width="2"/>
+        <circle cx="14" cy="14" r="8" stroke="url(#ng)" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <circle cx="14" cy="14" r="3" fill="#00ffc8"/>
+        <defs><linearGradient id="ng" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#00ffc8"/><stop offset="1" stop-color="#7b5ea7"/></linearGradient></defs>
+      </svg>
+      <span class="logo-text">Vuln<span class="logo-accent">Radar</span></span>
+    </div>
+    <div class="status-badge">
+      <span class="status-dot"></span> Ready
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-tag">Penetration Testing · 4 Checks · Instant Report</div>
+    <h1 class="hero-title">Detect. Analyze.<br/><span class="gradient-text">Secure.</span></h1>
+    <p class="hero-subtitle">Scan any web target for open ports, missing security headers, server version leaks, and reflected XSS — right in your browser.</p>
+    <button class="btn btn-primary" onclick="document.getElementById('scanner').scrollIntoView({behavior:'smooth'})">
+      Start Scanning ↓
+    </button>
+  </div>
+  <div class="hero-visual" aria-hidden="true">
+    <div class="radar-ring r1"></div>
+    <div class="radar-ring r2"></div>
+    <div class="radar-ring r3"></div>
+    <div class="radar-sweep"></div>
+    <div class="radar-center">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+        <circle cx="18" cy="18" r="17" stroke="#00ffc8" stroke-width="1.5"/>
+        <path d="M18 8v10l6 3" stroke="#00ffc8" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="18" cy="18" r="2.5" fill="#00ffc8"/>
+      </svg>
+    </div>
+    <div class="blip b1"></div>
+    <div class="blip b2"></div>
+    <div class="blip b3"></div>
+  </div>
+</section>
+
+<!-- SCANNER -->
+<section id="scanner" class="section">
+  <div class="container">
+    <p class="section-label">⬡ Scanner</p>
+    <h2 class="section-title">Run a Scan</h2>
+    <p class="section-subtitle">Enter a target domain or URL and click Launch Scan.</p>
+
+    <div class="scanner-card">
+      <!-- terminal bar -->
+      <div class="terminal-bar">
+        <span class="dot dr"></span><span class="dot dy"></span><span class="dot dg"></span>
+        <span class="tbar-title">vulnradar &gt; scan</span>
+      </div>
+
+      <div class="scanner-body">
+        <label class="field-label" for="target">Target (URL / Domain)</label>
+        <div class="field-wrap">
+          <svg class="field-icon" width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <circle cx="9" cy="9" r="8" stroke="#5c6b7a" stroke-width="1.5"/>
+            <circle cx="9" cy="9" r="4" stroke="#5c6b7a" stroke-width="1.5" stroke-dasharray="2 1.5"/>
+            <circle cx="9" cy="9" r="1.5" fill="#5c6b7a"/>
+          </svg>
+          <input id="target" type="text" class="target-input" placeholder="e.g.  example.com  or  https://example.com" autocomplete="off"/>
+        </div>
+
+        <!-- checks -->
+        <div class="checks-grid">
+          <label class="check-card"><input type="checkbox" id="chk-ports" checked/><span class="toggle"></span><div><b>Port Scan</b><small>80 &amp; 443</small></div></label>
+          <label class="check-card"><input type="checkbox" id="chk-headers" checked/><span class="toggle"></span><div><b>Security Headers</b><small>CSP, HSTS, X-Frame…</small></div></label>
+          <label class="check-card"><input type="checkbox" id="chk-server" checked/><span class="toggle"></span><div><b>Server Version</b><small>Disclosure check</small></div></label>
+          <label class="check-card"><input type="checkbox" id="chk-xss" checked/><span class="toggle"></span><div><b>Reflected XSS</b><small>Basic reflection test</small></div></label>
+        </div>
+
+        <div class="scan-actions">
+          <button class="btn btn-scan" id="scan-btn">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3l2 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Launch Scan
+          </button>
+          <button class="btn btn-ghost" id="clear-btn" style="display:none">Clear</button>
+        </div>
+      </div>
+
+      <!-- progress -->
+      <div class="progress-wrap" id="progress-wrap" style="display:none">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill"></div></div>
+        <div class="stages" id="stages">
+          <div class="stage" id="stage-ports"><span class="stage-icon">○</span> Port Scan</div>
+          <div class="stage" id="stage-headers"><span class="stage-icon">○</span> Headers</div>
+          <div class="stage" id="stage-server"><span class="stage-icon">○</span> Server</div>
+          <div class="stage" id="stage-xss"><span class="stage-icon">○</span> XSS</div>
+        </div>
+      </div>
+
+      <!-- terminal log -->
+      <div class="terminal-out" id="terminal-out">
+        <div class="tline"><span class="tp">$</span><span class="tc">vulnradar --ready</span></div>
+        <div class="tline"><span class="ti"># Awaiting target… configure checks and click Launch Scan.</span></div>
+        <div class="tcursor" id="tcursor"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REPORT -->
+<section id="report-section" class="section" style="display:none">
+  <div class="container">
+    <p class="section-label">⬡ Report</p>
+    <h2 class="section-title">Vulnerability Report</h2>
+
+    <div class="report-card">
+      <!-- header -->
+      <div class="report-head">
+        <div>
+          <p class="report-target-lbl">Target</p>
+          <p class="report-target-val mono" id="r-target">—</p>
+          <p class="report-time" id="r-time">—</p>
+          <div class="badge-row" id="badge-row"></div>
+        </div>
+        <div class="risk-circle-wrap">
+          <svg class="risk-ring" viewBox="0 0 80 80" width="90" height="90">
+            <circle cx="40" cy="40" r="34" fill="none" stroke="#1a2033" stroke-width="10"/>
+            <circle cx="40" cy="40" r="34" fill="none" stroke="url(#rg)" stroke-width="10"
+              stroke-dasharray="213" stroke-dashoffset="213" stroke-linecap="round"
+              transform="rotate(-90 40 40)" id="risk-arc"/>
+            <defs><linearGradient id="rg" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#ff4e4e"/><stop offset="1" stop-color="#ffa640"/>
+            </linearGradient></defs>
+          </svg>
+          <div class="risk-label-inner">
+            <span class="risk-num" id="risk-num">0</span>
+            <span class="risk-txt">Risk</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- results grid -->
+      <div class="results-grid" id="results-grid"></div>
+
+      <!-- findings table -->
+      <div class="table-wrap">
+        <table class="vuln-table" id="vuln-table">
+          <thead><tr><th>Severity</th><th>Finding</th><th>Module</th></tr></thead>
+          <tbody id="vuln-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="report-foot">
+        <span class="overall-risk" id="overall-risk">Overall Risk: —</span>
+        <button class="btn btn-outline" id="download-btn">Download Report (.txt)</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div class="container">
+    <p class="section-label">⬡ How It Works</p>
+    <h2 class="section-title">4 Checks, Instant Results</h2>
+    <div class="flow-grid">
+      <div class="flow-card">
+        <div class="flow-num">01</div>
+        <div class="flow-icon red-i">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <h3>Port Scan</h3>
+        <p>Checks if port 80 (HTTP) and 443 (HTTPS) are reachable on the target host.</p>
+      </div>
+      <div class="flow-card">
+        <div class="flow-num">02</div>
+        <div class="flow-icon orange-i">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <h3>Security Headers</h3>
+        <p>Reads HTTP response headers and flags missing CSP, HSTS, X-Frame-Options and more.</p>
+      </div>
+      <div class="flow-card">
+        <div class="flow-num">03</div>
+        <div class="flow-icon yellow-i">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <h3>Server Version</h3>
+        <p>Detects if the server discloses its software version (e.g. Apache/2.4.49) via the Server header.</p>
+      </div>
+      <div class="flow-card">
+        <div class="flow-num">04</div>
+        <div class="flow-icon teal-i">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 10h12M4 14h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="19" cy="17" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+        </div>
+        <h3>Reflected XSS</h3>
+        <p>Injects a script tag as a query param and checks if the raw payload is reflected back in the response.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="nav-logo" style="justify-content:center; margin-bottom:10px">
+      <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="13" stroke="url(#nf)" stroke-width="2"/>
+        <circle cx="14" cy="14" r="8" stroke="url(#nf)" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <circle cx="14" cy="14" r="3" fill="#00ffc8"/>
+        <defs><linearGradient id="nf" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#00ffc8"/><stop offset="1" stop-color="#7b5ea7"/></linearGradient></defs>
+      </svg>
+      <span class="logo-text">Vuln<span class="logo-accent">Radar</span></span>
+    </div>
+    <p class="footer-warn">⚠ For educational &amp; authorized testing only. Never scan targets you do not own.</p>
+    <p class="footer-copy">© 2026 VulnRadar · BSc Forensic Science Mini Project</p>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
